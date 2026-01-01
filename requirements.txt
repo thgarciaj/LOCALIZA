@@ -1,0 +1,20 @@
+dagster==1.12.8
+dagster-webserver==1.12.8
+duckdb==1.4.3
+pandas==2.3.3
+gdown==5.2.0
+pyarrow==22.0.0
+openpyxl==3.1.5
+requests==2.32.5
+pydantic==2.12.5
+numpy==1.26.4
+
+# Additional key dependencies
+SQLAlchemy==2.0.45
+click==8.3.1
+Jinja2==3.1.6
+PyYAML==6.0.3
+colorama==0.4.6
+packaging==25.0
+jsonschema==4.25.1
+tqdm==4.67.1

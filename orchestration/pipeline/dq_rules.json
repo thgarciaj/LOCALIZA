@@ -1,0 +1,145 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "created_at": "2026-01-01T00:00:00Z",
+    "description": "Data Quality Rules for ETL Pipeline - Production Ready",
+    "last_updated": "2026-01-01T00:00:00Z"
+  },
+  "validation_rules": [
+    {
+      "rule_id": "DQ001",
+      "rule_version": "1.0",
+      "field": "location_region",
+      "description": "Location region must be valid, non-null, and minimum 2 characters",
+      "severity": "critical",
+      "category": "completeness",
+      "sql_condition": "location_region IS NOT NULL AND location_region != '' AND LENGTH(TRIM(location_region)) >= 2",
+      "failure_reason_prefix": "location_region",
+      "validation_logic": {
+        "null_check": true,
+        "empty_check": true,
+        "min_length": 2
+      },
+      "business_impact": "Geographic analysis requires valid region information",
+      "remediation": "Reject records with invalid or missing location_region"
+    },
+    {
+      "rule_id": "DQ002",
+      "rule_version": "1.0",
+      "field": "risk_score",
+      "description": "Risk score must be numeric and within valid range [0-100]",
+      "severity": "critical",
+      "category": "validity",
+      "sql_condition": "risk_score IS NOT NULL AND risk_score BETWEEN 0 AND 100",
+      "failure_reason_prefix": "risk_score",
+      "validation_logic": {
+        "null_check": true,
+        "type_check": "DOUBLE",
+        "range_min": 0,
+        "range_max": 100
+      },
+      "business_impact": "Risk analysis and fraud detection depend on accurate risk scores",
+      "remediation": "Reject records with null or out-of-range risk scores"
+    },
+    {
+      "rule_id": "DQ003",
+      "rule_version": "1.0",
+      "field": "timestamp",
+      "description": "Timestamp must be valid Unix epoch within reasonable historical range",
+      "severity": "critical",
+      "category": "validity",
+      "sql_condition": "timestamp IS NOT NULL AND timestamp > 946684800 AND timestamp <= EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)",
+      "failure_reason_prefix": "timestamp",
+      "validation_logic": {
+        "null_check": true,
+        "type_check": "BIGINT",
+        "min_value": 946684800,
+        "min_date": "2000-01-01",
+        "max_value": "current_timestamp",
+        "future_check": true
+      },
+      "business_impact": "Temporal analysis and trend detection require valid timestamps",
+      "remediation": "Reject records with null, too old (< year 2000), or future timestamps"
+    },
+    {
+      "rule_id": "DQ004",
+      "rule_version": "1.0",
+      "field": "transaction_type",
+      "description": "Transaction type must be one of the allowed values: sale, purchase, transfer",
+      "severity": "critical",
+      "category": "referential_integrity",
+      "sql_condition": "transaction_type IS NOT NULL AND transaction_type != '' AND transaction_type IN ('sale', 'purchase', 'transfer')",
+      "failure_reason_prefix": "transaction_type",
+      "validation_logic": {
+        "null_check": true,
+        "empty_check": true,
+        "allowed_values": ["sale", "purchase", "transfer"]
+      },
+      "business_impact": "Transaction categorization and financial reporting require valid types",
+      "remediation": "Reject records with null, empty, or invalid transaction types"
+    },
+    {
+      "rule_id": "DQ005",
+      "rule_version": "1.0",
+      "field": "receiving_address",
+      "description": "Receiving address must be valid crypto address (min 20 chars, no spaces)",
+      "severity": "critical",
+      "category": "format_validation",
+      "sql_condition": "receiving_address IS NOT NULL AND receiving_address != '' AND LENGTH(receiving_address) >= 20 AND receiving_address NOT LIKE '% %'",
+      "failure_reason_prefix": "receiving_address",
+      "validation_logic": {
+        "null_check": true,
+        "empty_check": true,
+        "min_length": 20,
+        "pattern_check": "no_spaces"
+      },
+      "business_impact": "Address tracking and recipient analysis require valid addresses",
+      "remediation": "Reject records with null, too short, or malformed addresses"
+    },
+    {
+      "rule_id": "DQ006",
+      "rule_version": "1.0",
+      "field": "amount",
+      "description": "Transaction amount must be non-negative and below suspicious threshold",
+      "severity": "critical",
+      "category": "business_logic",
+      "sql_condition": "amount IS NOT NULL AND amount >= 0 AND amount <= 10000000",
+      "failure_reason_prefix": "amount",
+      "validation_logic": {
+        "null_check": true,
+        "type_check": "DOUBLE",
+        "min_value": 0,
+        "max_value": 10000000,
+        "outlier_detection": true
+      },
+      "business_impact": "Financial calculations and fraud detection depend on valid amounts",
+      "remediation": "Reject records with null, negative, or suspiciously high amounts (> 10M)"
+    }
+  ],
+  "rejection_mappings": {
+    "location_region_null": {"rule_id": "DQ001", "severity": "critical", "description": "Location region is null"},
+    "location_region_empty": {"rule_id": "DQ001", "severity": "critical", "description": "Location region is empty string"},
+    "location_region_too_short": {"rule_id": "DQ001", "severity": "critical", "description": "Location region has less than 2 characters"},
+    "risk_score_null": {"rule_id": "DQ002", "severity": "critical", "description": "Risk score is null"},
+    "risk_score_out_of_range": {"rule_id": "DQ002", "severity": "critical", "description": "Risk score is outside valid range [0-100]"},
+    "timestamp_null": {"rule_id": "DQ003", "severity": "critical", "description": "Timestamp is null"},
+    "timestamp_too_old": {"rule_id": "DQ003", "severity": "critical", "description": "Timestamp is before year 2000"},
+    "timestamp_future": {"rule_id": "DQ003", "severity": "critical", "description": "Timestamp is in the future"},
+    "transaction_type_null": {"rule_id": "DQ004", "severity": "critical", "description": "Transaction type is null"},
+    "transaction_type_empty": {"rule_id": "DQ004", "severity": "critical", "description": "Transaction type is empty string"},
+    "transaction_type_invalid": {"rule_id": "DQ004", "severity": "critical", "description": "Transaction type is not in allowed values"},
+    "receiving_address_null": {"rule_id": "DQ005", "severity": "critical", "description": "Receiving address is null"},
+    "receiving_address_empty": {"rule_id": "DQ005", "severity": "critical", "description": "Receiving address is empty string"},
+    "receiving_address_too_short": {"rule_id": "DQ005", "severity": "critical", "description": "Receiving address has less than 20 characters"},
+    "receiving_address_has_spaces": {"rule_id": "DQ005", "severity": "warning", "description": "Receiving address contains spaces"},
+    "amount_null": {"rule_id": "DQ006", "severity": "critical", "description": "Amount is null"},
+    "amount_negative": {"rule_id": "DQ006", "severity": "critical", "description": "Amount is negative"},
+    "amount_outlier_suspicious": {"rule_id": "DQ006", "severity": "warning", "description": "Amount exceeds suspicious threshold (> 10M)"}
+  },
+  "quality_thresholds": {
+    "min_conformity_rate": 85.0,
+    "max_critical_failures_rate": 15.0,
+    "warning_threshold": 90.0,
+    "excellent_threshold": 95.0
+  }
+}
